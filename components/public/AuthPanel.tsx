@@ -10,9 +10,9 @@ type AuthPanelProps = {
 
 export function AuthPanel({ badge, children, kicker, title }: AuthPanelProps) {
   return (
-    <section className="px-6 pb-20 pt-32">
-      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-[3rem] bg-white shadow-sm ring-1 ring-slate-100 lg:grid-cols-[1fr_0.9fr]">
-        <div className="p-8 sm:p-12 lg:p-14">
+    <section className="px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-sm ring-1 ring-slate-100 sm:rounded-[3rem] lg:grid-cols-[1fr_0.9fr]">
+        <div className="p-6 sm:p-12 lg:p-14">
           <div className="mb-8 inline-flex rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
             {badge}
           </div>

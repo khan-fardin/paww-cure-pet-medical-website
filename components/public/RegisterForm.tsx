@@ -14,6 +14,7 @@ export function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -25,20 +26,20 @@ export function RegisterForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const nextErrors: Record<string, string> = {};
+    if (formData.name.trim().length < 2) nextErrors.name = "Enter your full name.";
+    if (!/^\S+@\S+\.\S+$/.test(formData.email)) nextErrors.email = "Enter a valid email address.";
+    if (formData.phone.replace(/\D/g, "").length < 7) nextErrors.phone = "Enter a valid phone number.";
+    if (formData.password.length < 8) nextErrors.password = "Use at least 8 characters.";
+    if (!formData.terms) nextErrors.terms = "Confirm this preference to continue.";
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
-
-    // Validate
-    if (!formData.terms) {
-      setError("Please accept the terms");
-      setLoading(false);
-      return;
-    }
-
-    if (formData.password.length < 8) {
-      setError("Password must be at least 8 characters");
-      setLoading(false);
-      return;
-    }
 
     try {
       const res = await fetch("/api/auth/register", {
@@ -93,9 +94,9 @@ export function RegisterForm() {
       kicker="Create a user account for pet care, consultation booking, records, documents, and reminders."
       title="Create your account"
     >
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form className="space-y-5" noValidate onSubmit={handleSubmit}>
         {error && (
-          <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div aria-live="polite" className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4" role="alert">
             <AlertCircle className="h-5 w-5 text-red-600 mt-0.5 shrink-0" />
             <p className="text-sm font-bold text-red-700">{error}</p>
           </div>
@@ -107,15 +108,18 @@ export function RegisterForm() {
               Full name
             </span>
             <Input
+              aria-describedby={fieldErrors.name ? "register-name-error" : undefined}
+              aria-invalid={Boolean(fieldErrors.name)}
               autoComplete="name"
               disabled={loading}
               name="name"
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) => { setFormData({ ...formData, name: e.target.value }); setFieldErrors((current) => ({ ...current, name: "" })); }}
               placeholder="Your name"
               required
               type="text"
               value={formData.name}
             />
+            {fieldErrors.name ? <p className="mt-2 text-sm font-semibold text-red-600" id="register-name-error">{fieldErrors.name}</p> : null}
           </label>
 
           <label className="block">
@@ -123,15 +127,18 @@ export function RegisterForm() {
               Phone
             </span>
             <Input
+              aria-describedby={fieldErrors.phone ? "register-phone-error" : undefined}
+              aria-invalid={Boolean(fieldErrors.phone)}
               autoComplete="tel"
               disabled={loading}
               name="phone"
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              onChange={(e) => { setFormData({ ...formData, phone: e.target.value }); setFieldErrors((current) => ({ ...current, phone: "" })); }}
               placeholder="+880"
               required
               type="tel"
               value={formData.phone}
             />
+            {fieldErrors.phone ? <p className="mt-2 text-sm font-semibold text-red-600" id="register-phone-error">{fieldErrors.phone}</p> : null}
           </label>
         </div>
 
@@ -140,15 +147,18 @@ export function RegisterForm() {
             Email address
           </span>
           <Input
+            aria-describedby={fieldErrors.email ? "register-email-error" : undefined}
+            aria-invalid={Boolean(fieldErrors.email)}
             autoComplete="email"
             disabled={loading}
             name="email"
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setFieldErrors((current) => ({ ...current, email: "" })); }}
             placeholder="you@example.com"
             required
             type="email"
             value={formData.email}
           />
+          {fieldErrors.email ? <p className="mt-2 text-sm font-semibold text-red-600" id="register-email-error">{fieldErrors.email}</p> : null}
         </label>
 
         <label className="block">
@@ -156,28 +166,28 @@ export function RegisterForm() {
             Password
           </span>
           <Input
+            aria-describedby={fieldErrors.password ? "register-password-error" : "register-password-help"}
+            aria-invalid={Boolean(fieldErrors.password)}
             autoComplete="new-password"
             disabled={loading}
             name="password"
-            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            onChange={(e) => { setFormData({ ...formData, password: e.target.value }); setFieldErrors((current) => ({ ...current, password: "" })); }}
             placeholder="Create a secure password (min 8 chars)"
             required
             type="password"
             value={formData.password}
           />
-          <p className="mt-1 text-xs text-slate-500">
-            Must be at least 8 characters
+          <p className={`mt-1 text-xs ${fieldErrors.password ? "font-semibold text-red-600" : "text-slate-500"}`} id={fieldErrors.password ? "register-password-error" : "register-password-help"}>
+            {fieldErrors.password ?? "Must be at least 8 characters"}
           </p>
         </label>
 
-        <label className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-500 cursor-pointer">
+        <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border bg-slate-50 p-4 text-sm text-slate-500 transition ${fieldErrors.terms ? "border-red-300" : "border-slate-100"}`}>
           <input
             className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
             checked={formData.terms}
             disabled={loading}
-            onChange={(e) =>
-              setFormData({ ...formData, terms: e.target.checked })
-            }
+            onChange={(e) => { setFormData({ ...formData, terms: e.target.checked }); setFieldErrors((current) => ({ ...current, terms: "" })); }}
             required
             type="checkbox"
           />
@@ -186,6 +196,7 @@ export function RegisterForm() {
             care notifications from pawwcure.
           </span>
         </label>
+        {fieldErrors.terms ? <p className="text-sm font-semibold text-red-600" role="alert">{fieldErrors.terms}</p> : null}
 
         <Button
           className="w-full py-4 text-base flex items-center justify-center gap-2"

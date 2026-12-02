@@ -32,6 +32,8 @@ pawwcure connects pet users with verified vets for booking, payment, video consu
 ### Done
 
 - Public landing page and public navigation.
+- Premium public-site redesign with an evidence-led hero, real platform proof, care flow, verified reviews, FAQ, and responsive conversion paths.
+- Lightweight public interaction layer with scroll reveals, reduced-motion support, animated FAQ and mobile navigation, service-format selection, and accessible form feedback.
 - Public pages for vets, vet profile, articles, about, contact, login, register, forgot password, and apply-as-vet.
 - Mobile-first role shells for user, vet, moderator, and admin.
 - JWT login/register/logout/me APIs.

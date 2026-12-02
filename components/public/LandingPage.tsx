@@ -1,471 +1,256 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import {
-  Activity,
-  CalendarCheck,
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  FileHeart,
   HeartPulse,
-  MessageCircle,
+  LockKeyhole,
+  MessageSquareText,
   PawPrint,
-  Pill,
+  Search,
   ShieldCheck,
-  Sparkles,
+  Star,
   Stethoscope,
   Video,
-  type LucideIcon,
 } from "lucide-react";
+import { Newsreader } from "next/font/google";
+
 import { dbConnect } from "@/lib/db/connect";
+import { Article } from "@/lib/db/models/Article";
 import { Review as ReviewModel } from "@/lib/db/models/Review";
+import { VetProfile } from "@/lib/db/models/VetProfile";
 import "@/lib/db/models/User";
+import { ConsultationModeSelector } from "@/components/public/ConsultationModeSelector";
+import { FaqAccordion } from "@/components/public/FaqAccordion";
 
-type Review = {
-  avatar: string;
-  label: string;
+const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader" });
+
+type PublishedReview = {
+  avatar?: string;
+  comment: string;
   name: string;
-  quote: string;
   rating: number;
+  title: string;
 };
 
-const avatarUsers = ["1", "2", "3"] as const;
-
-function HealthVaultIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-12 w-12 text-emerald-400"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <path
-        d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-      />
-    </svg>
-  );
-}
-
-function ClockIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-5 w-5"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <path
-        d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-    </svg>
-  );
-}
-
-function NutritionIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-5 w-5"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <path
-        d="M9 12h6m-3-3v6m8-3a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-    </svg>
-  );
-}
-
-function StarRating({ rating }: { rating: number }) {
-  return (
-    <div className="mb-4 flex gap-1">
-      {Array.from({ length: 5 }).map((_, index) => (
-        <svg
-          aria-hidden="true"
-          className={`h-4 w-4 fill-current ${
-            index < rating ? "text-yellow-400" : "text-slate-200"
-          }`}
-          key={index}
-          viewBox="0 0 20 20"
-        >
-          <path d="m10 1.5 2.49 5.04 5.56.81-4.03 3.93.95 5.54L10 14.2l-4.97 2.62.95-5.54-4.03-3.93 5.56-.81L10 1.5Z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
-type HeroSignal = {
-  icon: LucideIcon;
-  label: string;
-  tone: string;
-  value: string;
-};
-
-const heroSignals: HeroSignal[] = [
+const careServices = [
   {
-    icon: HeartPulse,
-    label: "Health Score",
-    tone: "text-emerald-600",
-    value: "98 / 100",
+    description: "Discuss your cat or dog's symptoms, behavior, diet, medication, or follow-up needs with a verified veterinarian online.",
+    icon: Video,
+    title: "Online consultation",
   },
   {
-    icon: Pill,
-    label: "e-Prescription",
-    tone: "text-blue-600",
-    value: "Ready in 2 min",
+    description: "Keep consultation notes, prescriptions, reports, and past health information attached to the right pet profile.",
+    icon: FileHeart,
+    title: "Continuous health record",
   },
-];
+  {
+    description: "Compare specialty, location, consultation fee, and real availability before choosing who to book.",
+    icon: Search,
+    title: "Thoughtful vet matching",
+  },
+] as const;
 
-function SignalCard({ icon: Icon, label, tone, value }: HeroSignal) {
+const steps = [
+  [Search, "Find a suitable vet", "Compare verified profiles, areas of care, fees, and available times."],
+  [CalendarDays, "Choose a time and pay", "Select your pet and an open slot. The consultation fee is shown before checkout."],
+  [Stethoscope, "Consult and keep the record", "Join online, explain your concern, and keep the resulting record and prescription together."],
+] as const;
+
+const faqItems = [
+  {
+    question: "What can an online vet consultation help with?",
+    answer: "Online consultations are useful for non-emergency guidance, follow-ups, nutrition questions, skin concerns, medication discussions, and deciding whether an in-person visit is needed.",
+  },
+  {
+    question: "How do I book a consultation?",
+    answer: "Open Find Vets, review a vet profile, select your pet and an available slot, then complete payment. Confirmed sessions appear in your consultation area.",
+  },
+  {
+    question: "Where are prescriptions and records stored?",
+    answer: "Your account keeps consultation details, prescriptions, uploaded documents, and pet records available after the session.",
+  },
+  {
+    question: "How much does a consultation cost?",
+    answer: "Each veterinarian sets a consultation fee. You can see the fee on the vet profile and review the booking details before payment.",
+  },
+  {
+    question: "Is pawwcure for emergencies?",
+    answer: "No. If your pet is struggling to breathe, unconscious, bleeding heavily, having repeated seizures, or facing another immediate emergency, contact a nearby emergency veterinary clinic directly.",
+  },
+] as const;
+
+function InitialAvatar({ name }: { name: string }) {
   return (
-    <div className="group/card relative overflow-hidden rounded-3xl border border-white/70 bg-white/90 p-4 shadow-xl shadow-emerald-950/10 backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:first:-rotate-2 sm:last:rotate-2 sm:group-hover:first:rotate-0 sm:group-hover:last:rotate-0">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-50 ${tone}`}>
-          <Icon aria-hidden="true" className="h-5 w-5" />
-        </div>
-        <Sparkles
-          aria-hidden="true"
-          className="h-4 w-4 text-amber-400 opacity-70 transition group-hover/card:rotate-12"
-        />
-      </div>
-      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-bold text-slate-950">{value}</p>
-    </div>
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e3eee8] text-sm font-bold text-[#0d5d43]">
+      {name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
-function HeroExperiencePanel() {
-  return (
-    <div className="relative mx-auto w-full max-w-140 lg:ml-auto">
-      <div className="group relative isolate overflow-hidden rounded-[3rem] border border-emerald-100/80 bg-linear-to-br from-emerald-50 via-white to-sky-50 p-4 shadow-[0_34px_90px_rgba(15,118,110,0.18)] transition duration-500 hover:-translate-y-1 sm:p-5">
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(rgba(16,185,129,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(14,165,233,0.07)_1px,transparent_1px)] bg-size-[32px_32px] opacity-60" />
-
-        <div className="relative z-10">
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-3xl border border-white/70 bg-white/80 px-4 py-3 shadow-sm backdrop-blur">
-            <div className="flex items-center gap-3">
-              <span className="relative flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
-              </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                Live care room
-              </span>
-            </div>
-            <div className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-lg shadow-emerald-600/20">
-              <Video aria-hidden="true" className="h-3.5 w-3.5" />
-              24/7
-            </div>
-          </div>
-
-          <div className="relative overflow-hidden rounded-[2.25rem] bg-slate-950 shadow-2xl shadow-slate-950/20">
-            <div className="relative h-82.5 sm:h-92.5">
-              <Image
-                alt="Veterinarian caring for a calm dog during a consultation"
-                className="object-cover transition duration-700 group-hover:scale-[1.04]"
-                fill
-                priority
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&q=80&w=1100"
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-slate-950/75 via-slate-950/10 to-transparent" />
-
-              <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md">
-                <Stethoscope aria-hidden="true" className="h-4 w-4" />
-                Dr. Amelia joined
-              </div>
-
-              <div className="absolute right-4 top-4 rounded-[1.25rem] border border-white/20 bg-white/90 p-3 text-slate-950 shadow-xl backdrop-blur">
-                <div className="mb-2 flex items-center gap-2">
-                  <Activity aria-hidden="true" className="h-4 w-4 text-emerald-600" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Vitals
-                  </span>
-                </div>
-                <div className="flex items-end gap-1">
-                  {[38, 54, 44, 68, 48, 76].map((height, index) => (
-                    <span
-                      className="w-1.5 rounded-full bg-emerald-500/80 transition-all duration-500 group-hover:bg-emerald-600"
-                      key={index}
-                      style={{ height }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="absolute bottom-4 left-4 right-4 rounded-3xl border border-white/20 bg-slate-950/70 p-4 text-white shadow-xl backdrop-blur-md">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold text-emerald-200">
-                      Buddy&apos;s consultation
-                    </p>
-                    <p className="mt-1 text-lg font-bold">Nutrition follow-up</p>
-                  </div>
-                  <div className="flex -space-x-2">
-                    {avatarUsers.map((userId) => (
-                      <Image
-                        alt=""
-                        className="h-9 w-9 rounded-full border-2 border-white object-cover"
-                        height={36}
-                        key={userId}
-                        src={`https://i.pravatar.cc/100?u=hero-${userId}`}
-                        width={36}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative z-20 -mt-8 grid gap-3 px-2 sm:grid-cols-2">
-            {heroSignals.map((signal) => (
-              <SignalCard key={signal.label} {...signal} />
-            ))}
-          </div>
-
-          <div className="mt-4 rounded-4xl border border-white/70 bg-white/90 p-4 shadow-xl shadow-emerald-950/10 backdrop-blur transition duration-300 group-hover:-translate-y-1">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
-                  <PawPrint aria-hidden="true" className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-slate-950">Care plan updated</p>
-                  <p className="text-xs text-slate-500">Vaccines, diet, and reminders synced</p>
-                </div>
-              </div>
-              <div className="hidden items-center gap-2 rounded-full bg-slate-50 px-3 py-2 text-xs font-bold text-slate-600 sm:flex">
-                <CalendarCheck aria-hidden="true" className="h-4 w-4 text-emerald-600" />
-                Today
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <div className="rounded-2xl bg-emerald-50 p-3">
-                <ShieldCheck aria-hidden="true" className="mb-2 h-4 w-4 text-emerald-600" />
-                <p className="text-[11px] font-bold text-emerald-950">Secure records</p>
-              </div>
-              <div className="rounded-2xl bg-blue-50 p-3">
-                <MessageCircle aria-hidden="true" className="mb-2 h-4 w-4 text-blue-600" />
-                <p className="text-[11px] font-bold text-blue-950">Vet chat</p>
-              </div>
-              <div className="rounded-2xl bg-amber-50 p-3">
-                <PawPrint aria-hidden="true" className="mb-2 h-4 w-4 text-amber-600" />
-                <p className="text-[11px] font-bold text-amber-950">Pet profile</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 export async function LandingPage() {
   await dbConnect();
-  const reviewRows = await ReviewModel.find({ isVisible: true })
-    .populate("userId", "name avatar")
-    .sort({ createdAt: -1 })
-    .limit(6)
-    .lean();
-  const reviews: Review[] = reviewRows.map((review) => {
-    const user = review.userId as unknown as {
-      avatar?: string;
-      name?: string;
-    };
+
+  const [reviewRows, verifiedVetCount, publishedArticleCount] = await Promise.all([
+    ReviewModel.find({ isVisible: true })
+      .select("comment rating title userId")
+      .populate("userId", "name avatar")
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .lean(),
+    VetProfile.countDocuments({ isActive: true, isVerified: true }),
+    Article.countDocuments({ status: "published" }),
+  ]);
+
+  const reviews: PublishedReview[] = reviewRows.map((review) => {
+    const user = review.userId as unknown as { avatar?: string; name?: string };
     return {
-      avatar:
-        user.avatar ??
-        `https://i.pravatar.cc/100?u=${review._id.toString()}`,
-      label: "Verified consultation",
-      name: user.name ?? "pawwcure user",
-      quote: review.comment,
+      avatar: user.avatar,
+      comment: review.comment,
+      name: user.name ?? "Verified user",
       rating: review.rating,
+      title: review.title,
     };
   });
 
+  const proofItems = [
+    verifiedVetCount > 0
+      ? `${verifiedVetCount} verified vet${verifiedVetCount === 1 ? "" : "s"}`
+      : "Verified vet profiles",
+    "Secure consultation records",
+    publishedArticleCount > 0
+      ? `${publishedArticleCount} published care guide${publishedArticleCount === 1 ? "" : "s"}`
+      : "Practical pet-care guidance",
+  ];
+
   return (
-    <>
-      <header className="relative overflow-hidden pb-20 pt-32">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 lg:grid-cols-2">
-          <div className="z-10 text-center lg:text-left">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+    <div className={newsreader.variable}>
+      <header className="relative w-full overflow-hidden bg-[#f5f7f3] px-4 pb-16 pt-24 sm:px-6 sm:pb-20 sm:pt-32 lg:min-h-[calc(100svh-1rem)] lg:pb-12">
+        <div className="mx-auto grid min-w-0 max-w-7xl items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+          <div className="relative z-10 min-w-0 max-w-2xl">
+            <div className="mb-5 flex max-w-full items-start gap-2 rounded-2xl border border-[#cfe0d7] bg-white px-3 py-2 text-[11px] font-bold leading-5 text-[#0d5d43] shadow-sm min-[375px]:inline-flex min-[375px]:items-center min-[375px]:rounded-full sm:mb-6 sm:text-xs">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#dff2e8]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 sm:text-xs">
-                24/7 Live Doctors Available
-              </span>
+              Online veterinary consultations for cats and dogs
             </div>
-
-            <h1 className="mb-8 text-5xl font-bold leading-[1.1] tracking-tight md:text-6xl lg:text-7xl">
-              World-class care for{" "}
-              <span className="text-emerald-600">your best friend.</span>
+            <h1 className="max-w-3xl break-words font-[family-name:var(--font-newsreader)] text-[2.65rem] font-medium leading-[0.98] text-[#10231a] min-[375px]:text-5xl sm:text-6xl sm:leading-[0.94] lg:text-[5.5rem] lg:leading-[0.91]">
+              Veterinary guidance, wherever your pet needs you.
             </h1>
-
-            <p className="mx-auto mb-10 max-w-xl text-lg leading-relaxed text-slate-500 lg:mx-0">
-              Skip the waiting room. Access elite veterinary consultations,
-              digital prescriptions, and health tracking in one beautiful
-              platform.
+            <p className="mt-7 max-w-xl text-base leading-7 text-[#53635a] sm:text-lg sm:leading-8">
+              When travel is difficult or you need professional direction, connect with a verified vet online. Explain the concern, receive clinical guidance, and keep the consultation record with your pet&apos;s profile.
             </p>
-
-            <div className="flex flex-col justify-center gap-4 sm:flex-row lg:justify-start">
-              <Link
-                className="rounded-2xl bg-emerald-600 px-8 py-4 text-lg font-bold text-white shadow-xl shadow-emerald-600/25 transition-all hover:scale-[1.02] active:scale-95"
-                href="/register"
-              >
-                Start Free Consult
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link className="inline-flex min-h-13 items-center justify-center rounded-2xl bg-[#0f8a5f] px-6 py-3 text-sm font-bold text-white shadow-[0_14px_30px_rgba(15,138,95,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#0b7550]" href="/vets">
+                Find an online vet
               </Link>
-
-              <div className="flex items-center justify-center gap-3 px-6">
-                <div className="flex -space-x-3">
-                  {avatarUsers.map((userId) => (
-                    <Image
-                      alt=""
-                      className="h-10 w-10 rounded-full border-4 border-white"
-                      height={40}
-                      key={userId}
-                      src={`https://i.pravatar.cc/100?u=${userId}`}
-                      width={40}
-                    />
-                  ))}
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-bold">50k+ Happy Pets</p>
-                  <p className="text-[10px] text-slate-400">
-                    Trusted by users worldwide
-                  </p>
-                </div>
-              </div>
+              <Link className="inline-flex min-h-13 items-center justify-center rounded-2xl border border-[#cad7d0] bg-white px-6 py-3 text-sm font-bold text-[#183a2b] transition duration-300 hover:border-[#0f8a5f] hover:text-[#0f8a5f]" href="/register">
+                Create an account
+              </Link>
+            </div>
+            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-[#dbe4df] pt-6">
+              {proofItems.map((item) => (
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#53635a]" key={item}>
+                  <Check className="h-4 w-4 text-[#0f8a5f]" aria-hidden="true" />
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
 
-          <HeroExperiencePanel />
+          <div className="relative min-w-0 lg:pl-8">
+            <div className="relative min-h-[430px] w-full overflow-hidden rounded-[2rem] bg-[#dbe8e0] shadow-[0_35px_90px_rgba(25,54,41,0.18)] min-[375px]:aspect-[4/4.7] min-[375px]:min-h-0 sm:rounded-[3rem]">
+              <Image alt="A veterinarian calmly examining a dog" className="object-cover" fill priority sizes="(min-width: 1024px) 52vw, 100vw" src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&q=88&w=1400" />
+              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
+                <div className="min-w-0 max-w-md rounded-[1.5rem] border border-white/50 bg-white/92 p-4 shadow-xl backdrop-blur-md sm:rounded-[1.75rem] sm:p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold uppercase text-[#0f8a5f]">One connected care journey</p>
+                      <p className="mt-2 text-lg font-bold text-[#10231a] sm:text-xl">Ask clearly. Consult online. Keep the record.</p>
+                    </div>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#10231a] text-white"><HeartPulse className="h-5 w-5" aria-hidden="true" /></span>
+                  </div>
+                  <div className="mt-5"><ConsultationModeSelector /></div>
+                </div>
+              </div>
+            </div>
+            <div className="absolute -left-1 top-8 hidden w-48 rounded-[1.5rem] border border-[#d8e3dd] bg-white p-4 shadow-[0_18px_45px_rgba(25,54,41,0.14)] sm:block lg:left-0">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e5f3ec] text-[#0f8a5f]"><LockKeyhole className="h-5 w-5" aria-hidden="true" /></span>
+                <div><p className="text-xs font-bold text-[#10231a]">Private by design</p><p className="mt-0.5 text-xs text-[#718078]">Your records stay connected.</p></div>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
-      <section className="bg-white py-24" id="care">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-16 text-center">
-            <h2 className="mb-4 text-3xl font-bold md:text-4xl">
-              A complete ecosystem for care
-            </h2>
-            <p className="text-slate-500">
-              Scientifically designed to make pet parenting effortless.
-            </p>
+      <section className="bg-white px-4 py-20 sm:px-6 sm:py-28" id="care">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20" data-reveal>
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <p className="text-xs font-bold uppercase text-[#0f8a5f]">What you can do</p>
+            <h2 className="mt-4 max-w-lg font-[family-name:var(--font-newsreader)] text-4xl font-medium leading-[1.05] text-[#10231a] sm:text-5xl">Get useful veterinary direction without starting with a long journey.</h2>
+            <p className="mt-6 max-w-md text-base leading-7 text-[#65736b]">pawwcure helps pet parents, including those far from a clinic, reach a vet and keep the next steps organized.</p>
+            <Link className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[#0f8a5f]" href="/about">How pawwcure works <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>
+          <div className="divide-y divide-[#e4e9e6] border-y border-[#e4e9e6]">
+            {careServices.map(({ description, icon: Icon, title }) => (
+              <article className="group grid gap-5 py-8 sm:grid-cols-[64px_1fr] sm:py-10" key={title}>
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef4f0] text-[#0f8a5f] transition duration-300 group-hover:bg-[#0f8a5f] group-hover:text-white"><Icon className="h-6 w-6" aria-hidden="true" /></span>
+                <div><h3 className="text-xl font-bold text-[#10231a] sm:text-2xl">{title}</h3><p className="mt-3 max-w-xl text-base leading-7 text-[#65736b]">{description}</p></div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
-          <div className="grid h-auto gap-6 md:h-150 md:grid-cols-6 md:grid-rows-2">
-            <div className="flex flex-col justify-between overflow-hidden rounded-[2.5rem] bg-emerald-50 p-10 transition-all duration-400 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] md:col-span-3 md:row-span-2">
-              <div>
-                <span className="mb-4 inline-block rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-bold uppercase text-white">
-                  Real-time
-                </span>
-                <h3 className="mb-4 text-3xl font-bold leading-tight text-emerald-950">
-                  Instant HD Video
-                  <br />
-                  Consultations
-                </h3>
-                <p className="max-w-xs text-emerald-800/60">
-                  Chat with licensed vets in 4K resolution. It is like they are
-                  in your living room.
-                </p>
-              </div>
-              <div className="relative mt-8 h-48 overflow-hidden rounded-2xl shadow-lg">
-                <Image
-                  alt="Video consultation interface"
-                  className="object-cover"
-                  fill
-                  sizes="(min-width: 768px) 50vw, 100vw"
-                  src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=500"
-                />
-              </div>
-            </div>
+      <section className="bg-[#10231a] px-4 py-20 text-white sm:px-6 sm:py-28">
+        <div className="mx-auto max-w-7xl" data-reveal>
+          <div className="flex flex-col gap-6 border-b border-white/15 pb-10 md:flex-row md:items-end md:justify-between">
+            <div><p className="text-xs font-bold uppercase text-[#7dd3ad]">How it works</p><h2 className="mt-4 max-w-2xl font-[family-name:var(--font-newsreader)] text-4xl font-medium leading-[1.04] sm:text-5xl">From a worrying symptom to a clearer next step.</h2></div>
+            <p className="max-w-sm text-sm leading-6 text-white/60">Choose the vet and time yourself. Every booking stays connected to the pet you are seeking help for.</p>
+          </div>
+          <div className="grid divide-y divide-white/15 md:grid-cols-3 md:divide-x md:divide-y-0">
+            {steps.map(([Icon, title, description]) => (
+              <article className="py-9 md:px-8 md:py-12 first:md:pl-0" key={title}>
+                <Icon className="h-7 w-7 text-[#7dd3ad]" aria-hidden="true" /><h3 className="mt-8 text-xl font-bold">{title}</h3><p className="mt-3 max-w-xs text-sm leading-6 text-white/60">{description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
-            <div
-              className="group flex items-center justify-between rounded-[2.5rem] bg-slate-900 p-10 text-white transition-all duration-400 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] md:col-span-3"
-              id="vets"
-            >
-              <div className="max-w-55">
-                <h3 className="mb-2 text-2xl font-bold">
-                  Smart Health Vault
-                </h3>
-                <p className="text-sm text-slate-400">
-                  All medical records, vaccines, and labs stored securely in
-                  the cloud.
-                </p>
-              </div>
-              <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl bg-white/10 transition-transform group-hover:rotate-12">
-                <HealthVaultIcon />
-              </div>
-            </div>
-
-            <div className="grid gap-6 md:col-span-3 md:grid-cols-2">
-              <div className="rounded-[2.5rem] bg-blue-50 p-8 transition-all duration-400 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)]">
-                <div className="mb-6 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-                  <ClockIcon />
-                </div>
-                <h3 className="text-lg font-bold leading-tight">
-                  Fast
-                  <br />
-                  Support
-                </h3>
-              </div>
-
-              <div className="rounded-[2.5rem] bg-emerald-50 p-8 transition-all duration-400 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)]">
-                <div className="mb-6 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                  <NutritionIcon />
-                </div>
-                <h3 className="text-lg font-bold leading-tight">
-                  Verified
-                  <br />
-                  Nutrition
-                </h3>
-              </div>
+      <section className="bg-[#f5f7f3] px-4 py-20 sm:px-6 sm:py-28">
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-20" data-reveal>
+          <div className="relative aspect-[4/3.6] overflow-hidden rounded-[2.25rem] sm:rounded-[3rem]"><Image alt="A cat resting comfortably at home" className="object-cover" fill sizes="(min-width: 1024px) 52vw, 100vw" src="https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&q=88&w=1200" /></div>
+          <div>
+            <p className="text-xs font-bold uppercase text-[#0f8a5f]">Why choose pawwcure</p>
+            <h2 className="mt-4 font-[family-name:var(--font-newsreader)] text-4xl font-medium leading-[1.04] text-[#10231a] sm:text-5xl">Less travel for advice. Better context for the next conversation.</h2>
+            <p className="mt-6 text-base leading-7 text-[#65736b]">Online access is especially useful when a clinic is far away, your pet is difficult to transport, or you need help deciding what to do next. Your records remain available for future care.</p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {[[FileHeart, "Health records"], [MessageSquareText, "Consultation chat"], [HeartPulse, "Prescriptions"], [PawPrint, "Pet profiles"]].map(([Icon, label]) => {
+                const ItemIcon = Icon as typeof FileHeart;
+                return <div className="flex items-center gap-3 rounded-2xl border border-[#dbe4df] bg-white p-4" key={label as string}><ItemIcon className="h-5 w-5 text-[#0f8a5f]" aria-hidden="true" /><span className="text-sm font-bold text-[#183a2b]">{label as string}</span></div>;
+              })}
             </div>
           </div>
         </div>
       </section>
 
       {reviews.length > 0 ? (
-        <section className="bg-slate-50 py-24" id="reviews">
-          <div className="mx-auto max-w-7xl px-6">
-            <h2 className="mb-12 text-center text-3xl font-bold">
-              What pet families say
-            </h2>
-            <div className="flex gap-6 overflow-x-auto px-2 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {reviews.map((review) => (
-                <article
-                  className="min-w-[320px] rounded-4xl border border-slate-100 bg-white p-8 shadow-sm"
-                  key={review.name}
-                >
-                  <StarRating rating={review.rating} />
-                  <p className="mb-8 text-slate-600 italic">
-                    &quot;{review.quote}&quot;
-                  </p>
-                  <div className="flex items-center gap-4">
-                    <Image
-                      alt={review.name}
-                      className="h-12 w-12 rounded-full object-cover"
-                      height={48}
-                      src={review.avatar}
-                      width={48}
-                    />
-                    <div>
-                      <p className="text-sm font-bold">{review.name}</p>
-                      <p className="text-xs text-slate-400">{review.label}</p>
-                    </div>
-                  </div>
+        <section className="bg-white px-4 py-20 sm:px-6 sm:py-28" id="reviews">
+          <div className="mx-auto max-w-7xl" data-reveal>
+            <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div><p className="text-xs font-bold uppercase text-[#0f8a5f]">Verified experiences</p><h2 className="mt-4 font-[family-name:var(--font-newsreader)] text-4xl font-medium text-[#10231a] sm:text-5xl">What pet parents shared.</h2></div>
+              <p className="max-w-sm text-sm leading-6 text-[#65736b]">These reviews come from completed consultations published on pawwcure.</p>
+            </div>
+            <div className="flex snap-x gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-3 lg:overflow-visible">
+              {reviews.map((review, index) => (
+                <article className="min-w-[86vw] snap-center rounded-[2rem] border border-[#e1e7e3] bg-[#fafbf9] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#c9d8d0] hover:shadow-[0_18px_45px_rgba(16,35,26,0.08)] sm:min-w-90 lg:min-w-0" key={`${review.name}-${index}`}>
+                  <div className="flex gap-1 text-[#0f8a5f]" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }).map((_, starIndex) => <Star aria-hidden="true" className={`h-4 w-4 ${starIndex < review.rating ? "fill-current" : "text-[#ccd7d1]"}`} key={starIndex} />)}</div>
+                  <h3 className="mt-6 text-lg font-bold text-[#10231a]">{review.title}</h3><p className="mt-3 line-clamp-5 text-sm leading-6 text-[#65736b]">&ldquo;{review.comment}&rdquo;</p>
+                  <div className="mt-8 flex items-center gap-3 border-t border-[#e1e7e3] pt-5">{review.avatar ? <Image alt={review.name} className="h-11 w-11 rounded-full object-cover" height={44} src={review.avatar} width={44} /> : <InitialAvatar name={review.name} />}<div><p className="text-sm font-bold text-[#10231a]">{review.name}</p><p className="text-xs text-[#77847d]">Verified consultation</p></div></div>
                 </article>
               ))}
             </div>
@@ -473,36 +258,19 @@ export async function LandingPage() {
         </section>
       ) : null}
 
-      <section className="px-6 py-20" id="cta">
-        <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[3rem] bg-emerald-950 p-12 text-center md:p-20">
-          <div className="relative z-10">
-            <h2 className="mb-6 text-3xl font-bold text-white md:text-5xl">
-              Ready to prioritize
-              <br />
-              your pet&apos;s health?
-            </h2>
-            <p className="mb-10 text-lg text-emerald-200/60">
-              Join 50,000+ users who trust pawwcure every day.
-            </p>
-            <div className="flex flex-col justify-center gap-4 md:flex-row">
-              <Link
-                className="rounded-2xl bg-white px-10 py-4 text-lg font-bold text-emerald-950 transition hover:bg-emerald-50"
-                href="/register"
-              >
-                Create Free Account
-              </Link>
-              <Link
-                className="rounded-2xl border border-white/20 px-10 py-4 text-lg font-bold text-white transition hover:bg-white/10"
-                href="/vets"
-              >
-                Talk to an Expert
-              </Link>
-            </div>
-          </div>
-          <div className="absolute right-0 top-0 h-64 w-64 rounded-full bg-emerald-600 opacity-20 blur-[120px]" />
-          <div className="absolute bottom-0 left-0 h-64 w-64 rounded-full bg-blue-600 opacity-20 blur-[120px]" />
+      <section className="bg-white px-4 pb-20 sm:px-6 sm:pb-28">
+        <div className="mx-auto grid max-w-7xl gap-10 border-t border-[#e1e7e3] pt-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20" data-reveal>
+          <div><p className="text-xs font-bold uppercase text-[#0f8a5f]">Frequently asked questions</p><h2 className="mt-4 font-[family-name:var(--font-newsreader)] text-4xl font-medium leading-[1.05] text-[#10231a] sm:text-5xl">Know what to expect before you book.</h2><p className="mt-5 max-w-sm text-sm leading-6 text-[#65736b]">For help with an account, payment, or existing consultation, sign in and open Support.</p></div>
+          <FaqAccordion items={faqItems} />
         </div>
       </section>
-    </>
+
+      <section className="px-4 pb-20 sm:px-6 sm:pb-28">
+        <div className="mx-auto max-w-7xl overflow-hidden rounded-[2.25rem] bg-[#0f8a5f] px-6 py-14 text-white sm:rounded-[3rem] sm:px-12 sm:py-18 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:px-16" data-reveal>
+          <div className="max-w-2xl"><p className="text-xs font-bold uppercase text-white/70">Talk to a vet online</p><h2 className="mt-4 font-[family-name:var(--font-newsreader)] text-4xl font-medium leading-[1.02] sm:text-5xl">Help your pet by getting the right question in front of the right professional.</h2><p className="mt-5 max-w-xl text-sm leading-6 text-white/75 sm:text-base">Browse verified profiles, compare fees and availability, and book when you are ready.</p></div>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:flex-col"><Link className="inline-flex min-h-13 items-center justify-center rounded-2xl bg-white px-6 py-3 text-sm font-bold text-[#0d5d43] transition hover:bg-[#edf5f0]" href="/vets">Find an online vet</Link><Link className="inline-flex min-h-13 items-center justify-center rounded-2xl border border-white/35 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10" href="/articles">Read pet-care guides</Link></div>
+        </div>
+      </section>
+    </div>
   );
 }

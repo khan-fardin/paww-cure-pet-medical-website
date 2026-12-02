@@ -16,10 +16,27 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    password?: string;
+  }>({});
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const nextErrors: typeof fieldErrors = {};
+
+    if (!email.trim()) nextErrors.email = "Enter your email address.";
+    else if (!/^\S+@\S+\.\S+$/.test(email))
+      nextErrors.email = "Enter a valid email address.";
+    if (!password) nextErrors.password = "Enter your password.";
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
     setLoading(true);
 
     try {
@@ -56,9 +73,9 @@ export function LoginForm() {
       kicker="Access consultations, prescriptions, pet records, and reminders from your pawwcure account."
       title="Log in to pawwcure"
     >
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form className="space-y-5" noValidate onSubmit={handleSubmit}>
         {error && (
-          <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div aria-live="polite" className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4" role="alert">
             <AlertCircle className="h-5 w-5 text-red-600 mt-0.5 shrink-0" />
             <p className="text-sm font-bold text-red-700">{error}</p>
           </div>
@@ -69,15 +86,21 @@ export function LoginForm() {
             Email address
           </span>
           <Input
+            aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
+            aria-invalid={Boolean(fieldErrors.email)}
             autoComplete="email"
             disabled={loading}
             name="email"
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setFieldErrors((current) => ({ ...current, email: undefined }));
+            }}
             placeholder="you@example.com"
             required
             type="email"
             value={email}
           />
+          {fieldErrors.email ? <p className="mt-2 text-sm font-semibold text-red-600" id="login-email-error">{fieldErrors.email}</p> : null}
         </label>
 
         <label className="block">
@@ -85,15 +108,21 @@ export function LoginForm() {
             Password
           </span>
           <Input
+            aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
+            aria-invalid={Boolean(fieldErrors.password)}
             autoComplete="current-password"
             disabled={loading}
             name="password"
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setFieldErrors((current) => ({ ...current, password: undefined }));
+            }}
             placeholder="Enter your password"
             required
             type="password"
             value={password}
           />
+          {fieldErrors.password ? <p className="mt-2 text-sm font-semibold text-red-600" id="login-password-error">{fieldErrors.password}</p> : null}
         </label>
 
         <div className="flex items-center justify-between gap-4 text-sm">

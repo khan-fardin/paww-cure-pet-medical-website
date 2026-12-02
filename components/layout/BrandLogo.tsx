@@ -1,12 +1,6 @@
 import Link from "next/link";
+import { PawPrint } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { Pacifico } from "next/font/google";
-
-const pacifico = Pacifico({
-  variable: "--font-pacifico",
-  subsets: ["latin"],
-  weight: "400"
-});
 
 type BrandLogoProps = {
   className?: string;
@@ -21,11 +15,11 @@ export function BrandLogo({
 }: BrandLogoProps) {
   const content = (
     <>
-      <span className="relative block h-8 w-8 shrink-0 rotate-[-20deg] overflow-hidden">
-        <img src="https://i.ibb.co.com/Q3dnLpz2/Gemini-Generated-Image-ce2al6ce2al6ce2a.png" alt="" />
+      <span className="flex h-9 w-9 shrink-0 rotate-[-8deg] items-center justify-center rounded-[0.8rem] bg-[#0f8a5f] text-white shadow-[0_8px_20px_rgba(15,138,95,0.22)]">
+        <PawPrint aria-hidden="true" className="h-5 w-5" />
       </span>
       {showText ? (
-        <span className="hidden text-xl font-medium tracking-tight text-emerald-800 sm:block" style={{ fontFamily: pacifico.style.fontFamily }}>
+        <span className="hidden text-xl font-extrabold text-[#10231a] sm:block">
           pawwcure
         </span>
       ) : null}

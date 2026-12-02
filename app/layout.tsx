@@ -9,9 +9,9 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "pawwcure | Premium Pet Health Platform",
+  title: "pawwcure | Online Veterinary Consultations",
   description:
-    "Book online veterinary consultations, store pet records, and manage pet health in one calm platform.",
+    "Find verified veterinarians for online cat and dog consultations, then keep prescriptions and pet health records connected in one account.",
 };
 
 export default function RootLayout({

@@ -34,6 +34,10 @@ The app uses route groups to separate public pages, role shells, and shared real
 
 Public routes use `app/(public)/layout.tsx` with the public navigation and footer.
 
+The landing page is server-rendered and uses real verified-vet, published-article, and visible-review data for public proof. Unsupported marketing statistics and fictional testimonials are intentionally avoided.
+
+Public-page motion is progressively enhanced by `PublicMotion`, a small client component using `IntersectionObserver`. FAQ and consultation-format interactions are isolated client components so the data-backed landing page remains server-rendered. Global reduced-motion rules disable non-essential animation.
+
 - `/`
 - `/about`
 - `/contact`

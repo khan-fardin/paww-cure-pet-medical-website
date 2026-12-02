@@ -6,6 +6,7 @@ const PUBLIC_PATHS = [
   "/",
   "/vets",
   "/about",
+  "/contact",
   "/login",
   "/register",
   "/apply-as-vet",

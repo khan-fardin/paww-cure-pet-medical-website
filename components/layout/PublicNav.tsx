@@ -20,9 +20,9 @@ import { BrandLogo } from "@/components/layout/BrandLogo";
 import { MobilePublicNav } from "@/components/layout/MobilePublicNav";
 
 const navLinks = [
-  { href: "/vets", label: "Find Vets" },
+  { href: "/vets", label: "Find a Vet" },
   { href: "/about", label: "About" },
-  { href: "/apply-as-vet", label: "Join as a Vet" },
+  { href: "/apply-as-vet", label: "For Veterinarians" },
   { href: "/articles", label: "Articles" },
 ] as const;
 
@@ -116,17 +116,17 @@ export function PublicNav() {
 
   return (
     <>
-      <nav className="fixed top-0 z-100 w-full border-b border-black/5 bg-white/85 backdrop-blur-xl">
+      <nav className="fixed top-0 z-100 w-full border-b border-[#dfe6e2]/80 bg-[#f8faf7]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6">
           <BrandLogo />
 
-          <div className="hidden items-center rounded-full border border-slate-100 bg-white/80 p-1 shadow-sm md:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             {navLinks.map((item) => (
               <Link
                 className={`rounded-full px-4 py-2 text-sm font-bold transition ${
                   pathname === item.href || pathname.startsWith(`${item.href}/`)
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-emerald-700"
+                    ? "bg-[#e4f1ea] text-[#0d6f4d]"
+                    : "text-[#5f6f66] hover:bg-white hover:text-[#10231a]"
                 }`}
                 href={item.href}
                 key={item.href}
@@ -244,16 +244,16 @@ export function PublicNav() {
             ) : (
               <>
                 <Link
-                  className="hidden rounded-full px-4 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-100 sm:inline-flex sm:px-5"
+                  className="hidden min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold text-[#42544a] transition hover:bg-white sm:inline-flex sm:px-5"
                   href="/login"
                 >
                   Log in
                 </Link>
                 <Link
-                  className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 sm:px-5"
+                  className="inline-flex min-h-11 items-center rounded-full bg-[#0f8a5f] px-4 py-2 text-sm font-bold text-white shadow-[0_10px_24px_rgba(15,138,95,0.2)] transition hover:bg-[#0b7550] sm:px-5"
                   href="/register"
                 >
-                  Join
+                  Get Started
                 </Link>
               </>
             )}

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
@@ -44,17 +44,19 @@ export function MobileUserNav() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
+  useEffect(() => setIsOpen(false), [pathname]);
+
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-3 z-[120] lg:hidden">
+    <div className="mobile-nav-safe pointer-events-none fixed inset-x-3 z-[120] lg:hidden">
       <div
         className={cn(
           "mb-3 overflow-hidden rounded-[2rem] border border-black/5 bg-white/95 shadow-[0_20px_40px_rgba(15,23,42,0.14)] backdrop-blur-xl transition-all duration-300",
           isOpen
-            ? "pointer-events-auto translate-y-0 opacity-100"
-            : "pointer-events-none translate-y-3 opacity-0",
+            ? "visible pointer-events-auto translate-y-0 opacity-100"
+            : "invisible pointer-events-none translate-y-3 opacity-0",
         )}
       >
-        <div className="grid grid-cols-2 gap-2 p-3">
+        <div className="grid max-h-[calc(100svh-6.5rem)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain p-3">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = isActivePath(pathname, item.href);
